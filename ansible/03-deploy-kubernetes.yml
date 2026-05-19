@@ -1,0 +1,41 @@
+---
+- name: Deploy to Kubernetes
+  hosts: all
+  become: yes
+  tasks:
+    - name: Install MicroK8s
+      snap:
+        name: microk8s
+        classic: yes
+
+    - name: Wait for MicroK8s
+      command: microk8s status --wait-ready
+      changed_when: false
+
+    - name: Enable addons
+      command: microk8s enable dashboard dns registry
+      changed_when: false
+
+    - name: Add user to group
+      user:
+        name: ubuntu
+        groups: microk8s
+        append: yes
+
+    - name: Create namespace
+      command: microk8s kubectl create namespace social-network
+      ignore_errors: yes
+
+    - name: Apply manifests
+      command: microk8s kubectl apply -f /opt/social-network/kubernetes/
+      args:
+        chdir: /opt/social-network
+
+    - name: Get pods status
+      command: microk8s kubectl get pods -n social-network
+      register: pods
+      changed_when: false
+
+    - name: Show pods
+      debug:
+        msg: "{{ pods.stdout_lines }}"

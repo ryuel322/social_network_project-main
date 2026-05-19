@@ -1,0 +1,37 @@
+---
+- name: Deploy to Docker Swarm
+  hosts: all
+  become: yes
+  tasks:
+    - name: Initialize Swarm
+      docker_swarm:
+        state: present
+        advertise_addr: "{{ ansible_default_ipv4.address }}"
+
+    - name: Create directory
+      file:
+        path: /opt/social-network
+        state: directory
+
+    - name: Copy project files
+      synchronize:
+        src: ../
+        dest: /opt/social-network
+        delete: yes
+      delegate_to: localhost
+
+    - name: Deploy stack
+      docker_stack:
+        name: social_network
+        compose:
+          - /opt/social-network/docker-compose.swarm.yml
+        state: present
+
+    - name: Check services
+      command: docker service ls
+      register: services
+      changed_when: false
+
+    - name: Show services
+      debug:
+        msg: "{{ services.stdout_lines }}"

@@ -1,0 +1,111 @@
+groups:
+  - name: microservices_alerts
+    interval: 30s
+    rules:
+      # CRITICAL: Service is down
+      - alert: AuthServiceDown
+        expr: up{job="auth-service"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: auth
+        annotations:
+          summary: "Auth Service is down"
+          description: "Auth service has been unreachable for {{ $value }} seconds"
+
+      - alert: ProductServiceDown
+        expr: up{job="product-service"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: product
+        annotations:
+          summary: "Product Service is down"
+          description: "Product service has been unreachable for {{ $value }} seconds"
+
+      - alert: OrderServiceDown
+        expr: up{job="order-service"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: order
+        annotations:
+          summary: "Order Service is down"
+          description: "Order service has been unreachable for {{ $value }} seconds"
+
+      - alert: PaymentServiceDown
+        expr: up{job="payment-service"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: payment
+        annotations:
+          summary: "Payment Service is down"
+          description: "Payment service has been unreachable for {{ $value }} seconds"
+
+      - alert: NotificationServiceDown
+        expr: up{job="notification-service"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: notification
+        annotations:
+          summary: "Notification Service is down"
+          description: "Notification service has been unreachable for {{ $value }} seconds"
+
+      - alert: UserProfileServiceDown
+        expr: up{job="user-profile-service"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: user
+        annotations:
+          summary: "User Profile Service is down"
+          description: "User profile service has been unreachable for {{ $value }} seconds"
+
+      # WARNING: High error rate
+      - alert: HighErrorRate
+        expr: |
+          (sum(rate(http_requests_total{status=~"5.."}[5m]))
+          /
+          sum(rate(http_requests_total[5m]))) * 100 > 5
+        for: 2m
+        labels:
+          severity: warning
+          type: reliability
+        annotations:
+          summary: "High error rate detected"
+          description: "Error rate is {{ $value }}% for the last 2 minutes"
+
+      # WARNING: High CPU usage
+      - alert: HighCPUUsage
+        expr: rate(container_cpu_usage_seconds_total[5m]) * 100 > 80
+        for: 2m
+        labels:
+          severity: warning
+          type: capacity
+        annotations:
+          summary: "High CPU usage detected"
+          description: "CPU usage is {{ $value }}% for the last 2 minutes"
+
+      # WARNING: High memory usage
+      - alert: HighMemoryUsage
+        expr: (container_memory_usage_bytes / container_memory_max_usage_bytes) * 100 > 85
+        for: 2m
+        labels:
+          severity: warning
+          type: capacity
+        annotations:
+          summary: "High memory usage detected"
+          description: "Memory usage is {{ $value }}%"
+
+      # CRITICAL: Service restart loop
+      - alert: ServiceRestartLoop
+        expr: changes(container_last_seen[5m]) > 3
+        for: 2m
+        labels:
+          severity: critical
+          type: reliability
+        annotations:
+          summary: "Service is restarting frequently"
+          description: "Container has restarted {{ $value }} times in the last 5 minutes"

@@ -1,0 +1,210 @@
+services:
+  postgres:
+    image: postgres:15
+    container_name: microservices_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-microservices}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - microservices_network
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  auth-service:
+    build: ./backend/services/auth-service
+    container_name: microservices_auth
+    restart: unless-stopped
+    environment:
+      PORT: 3001
+    ports:
+      - "3001:3001"
+    networks:
+      - microservices_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  product-service:
+    build: ./backend/services/product-service
+    container_name: microservices_product
+    restart: unless-stopped
+    environment:
+      PORT: 3002
+    ports:
+      - "3002:3002"
+    networks:
+      - microservices_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3002/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  order-service:
+    build: ./backend/services/order-service
+    container_name: microservices_order
+    restart: unless-stopped
+    environment:
+      PORT: 3003
+    ports:
+      - "3003:3003"
+    networks:
+      - microservices_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3003/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  payment-service:
+    build: ./backend/services/payment-service
+    container_name: microservices_payment
+    restart: unless-stopped
+    environment:
+      PORT: 3004
+    ports:
+      - "3004:3004"
+    networks:
+      - microservices_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3004/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  notification-service:
+    build: ./backend/services/notification-service
+    container_name: microservices_notification
+    restart: unless-stopped
+    environment:
+      PORT: 3005
+    ports:
+      - "3005:3005"
+    networks:
+      - microservices_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3005/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  user-profile-service:
+    build: ./backend/services/user-profile-service
+    container_name: microservices_user
+    restart: unless-stopped
+    environment:
+      PORT: 3006
+    ports:
+      - "3006:3006"
+    networks:
+      - microservices_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3006/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  frontend:
+    build: ./frontend
+    container_name: microservices_frontend
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    depends_on:
+      - auth-service
+      - product-service
+      - order-service
+      - payment-service
+      - notification-service
+      - user-profile-service
+    networks:
+      - microservices_network
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: microservices_prometheus
+    restart: unless-stopped
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    networks:
+      - microservices_network
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: microservices_grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+    volumes:
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "3030:3000"
+    networks:
+      - microservices_network
+    depends_on:
+      - prometheus
+
+  node-exporter:
+    image: prom/node-exporter:latest
+    container_name: microservices_node_exporter
+    restart: unless-stopped
+    ports:
+      - "9100:9100"
+    networks:
+      - microservices_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: microservices_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    networks:
+      - microservices_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  redis-exporter:
+    image: oliver006/redis_exporter:latest
+    container_name: microservices_redis_exporter
+    restart: unless-stopped
+    environment:
+      REDIS_ADDR: "redis:6379"
+    ports:
+      - "9121:9121"
+    networks:
+      - microservices_network
+    depends_on:
+      - redis
+
+networks:
+  microservices_network:
+    driver: bridge
+    name: microservices_network
+
+volumes:
+  postgres_data:
+  prometheus_data:
+  grafana_data:

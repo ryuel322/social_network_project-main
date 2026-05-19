@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Microservices Demo</title>
+    <style>
+        body { font-family: Arial; margin: 40px; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .card { background: white; padding: 20px; margin: 10px; border-radius: 8px; }
+        button { background: #007bff; color: white; padding: 10px; margin: 5px; border: none; cursor: pointer; }
+        pre { background: #f0f0f0; padding: 10px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Microservices Demo</h1>
+        
+        <div class="card">
+            <h2>Auth Service</h2>
+            <button onclick="login()">Test Login</button>
+            <pre id="auth-result"></pre>
+        </div>
+        
+        <div class="card">
+            <h2>Product Service</h2>
+            <button onclick="getProducts()">Get Products</button>
+            <pre id="products-result"></pre>
+        </div>
+        
+        <div class="card">
+            <h2>Order Service</h2>
+            <button onclick="createOrder()">Create Order</button>
+            <button onclick="getOrders()">Get Orders</button>
+            <pre id="orders-result"></pre>
+        </div>
+    </div>
+    
+    <script>
+        async function login() {
+            const res = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: 'test@test.com', password: '123' })
+            });
+            const data = await res.json();
+            document.getElementById('auth-result').innerText = JSON.stringify(data, null, 2);
+        }
+        
+        async function getProducts() {
+            const res = await fetch('/api/products');
+            const data = await res.json();
+            document.getElementById('products-result').innerText = JSON.stringify(data, null, 2);
+        }
+        
+        async function createOrder() {
+            const res = await fetch('/api/orders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ product_id: 1, quantity: 2, user_id: 1 })
+            });
+            const data = await res.json();
+            document.getElementById('orders-result').innerText = JSON.stringify(data, null, 2);
+        }
+        
+        async function getOrders() {
+            const res = await fetch('/api/orders');
+            const data = await res.json();
+            document.getElementById('orders-result').innerText = JSON.stringify(data, null, 2);
+        }
+    </script>
+</body>
+</html>

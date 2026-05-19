@@ -1,0 +1,12 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+terraform.tfvars.example
+*.tfplan
+
+# Large files
+*.exe
+*.dll
+*.zip

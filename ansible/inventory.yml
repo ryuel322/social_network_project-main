@@ -1,0 +1,5 @@
+all:
+  hosts:
+    social-server:
+      ansible_host: <YOUR_SERVER_IP>
+      ansible_user: ubuntu

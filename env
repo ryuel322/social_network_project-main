@@ -1,0 +1,11 @@
+# Database
+DB_USER=postgres
+DB_PASSWORD=postgres
+DB_NAME=microservices
+
+# Grafana
+GRAFANA_USER=admin
+GRAFANA_PASSWORD=admin
+
+# Environment
+NODE_ENV=production
